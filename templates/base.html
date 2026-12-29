@@ -50,12 +50,13 @@
 
                 <!-- Upcoming modules (we will activate these one by one next) -->
                 <li>
-                    <a href="#" class="sidebar-link coming-soon" title="Income (Next Step)">
+                    <a href="{% url 'income_list' %}"
+                       class="sidebar-link {% if 'income' in url_name %}active{% endif %}"
+                       title="Income">
                         <i class="bi bi-cash-stack"></i>
                         <span class="nav-label">Income</span>
                     </a>
                 </li>
-                <li>
                     <a href="#" class="sidebar-link coming-soon" title="Expenses (Coming Soon)">
                         <i class="bi bi-receipt"></i>
                         <span class="nav-label">Expenses</span>
