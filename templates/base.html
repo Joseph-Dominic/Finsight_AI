@@ -57,7 +57,10 @@
                         <span class="nav-label">Income</span>
                     </a>
                 </li>
-                    <a href="#" class="sidebar-link coming-soon" title="Expenses (Coming Soon)">
+                <li>
+                    <a href="{% url 'expense_list' %}"
+                       class="sidebar-link {% if 'expense' in url_name %}active{% endif %}"
+                       title="Expenses">
                         <i class="bi bi-receipt"></i>
                         <span class="nav-label">Expenses</span>
                     </a>
@@ -142,19 +145,6 @@
             </header>
 
             <main class="container-fluid p-4">
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    {% endfor %}
-                {% endif %}
-
-                {% block content %}{% endblock %}
-            </main>
-        </div>
-    </div>
     {% endwith %}
 {% else %}
     <!-- Clean Minimal Header for Login & Register Pages -->
@@ -169,16 +159,24 @@
     </nav>
 
     <main class="container py-5">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
+{% endif %}
 
-        {% block auth_content %}{% endblock %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+
+{% if user.is_authenticated %}
+            </main>
+        </div>
+    </div>
+{% else %}
     </main>
 {% endif %}
 

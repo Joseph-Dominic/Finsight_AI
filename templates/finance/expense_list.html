@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Expenses - FinSight AI{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Expense Records</h2>
+        <p class="text-muted mb-0">
+            Log and filter your daily spending across your custom Expenses subcategories.
+        </p>
+    </div>
+    <a href="{% url 'expense_create' %}" class="btn btn-danger">+ Add Expense</a>
+</div>
+
+<!-- Summary Card & Subcategory Filter -->
+<div class="row g-3 mb-4 align-items-stretch">
+    <div class="col-md-4">
+        <div class="card border-start border-danger border-4 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">
+                    {% if selected_subcategory %}
+                        Total: {{ selected_subcategory.name }}
+                    {% else %}
+                        Total Recorded Expenses
+                    {% endif %}
+                </div>
+                <div class="fs-3 fw-bold text-danger mt-1">₹{{ total_expenses|floatformat:2 }}</div>
+                <div class="small text-muted">{{ expenses|length }} record{{ expenses|length|pluralize }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-body d-flex flex-column justify-content-center">
+                <form method="get" class="row g-2 align-items-end">
+                    <div class="col-sm-8 col-md-7">
+                        <label for="subcategoryFilter" class="form-label small fw-semibold text-muted mb-1">
+                            Filter by Subcategory
+                        </label>
+                        <select id="subcategoryFilter"
+                                name="subcategory"
+                                class="form-select"
+                                onchange="this.form.submit()">
+                            <option value="">All Expense Subcategories</option>
+                            {% for sub in expense_subcategories %}
+                                <option value="{{ sub.pk }}"
+                                        {% if selected_subcategory and selected_subcategory.pk == sub.pk %}selected{% endif %}>
+                                    {{ sub.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-md-5 d-flex gap-2">
+                        <button type="submit" class="btn btn-outline-secondary">Apply</button>
+                        {% if selected_subcategory %}
+                            <a href="{% url 'expense_list' %}" class="btn btn-link text-decoration-none">Clear</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Expense Table -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        {% if expenses %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Subcategory</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount (₹)</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in expenses %}
+                            <tr>
+                                <td class="text-nowrap">{{ item.date|date:"d M Y" }}</td>
+                                <td>
+                                    <span class="badge bg-danger-subtle text-danger fw-semibold">
+                                        {{ item.subcategory.name }}
+                                    </span>
+                                </td>
+                                <td class="text-muted small">{{ item.description|default:"—" }}</td>
+                                <td class="text-end fw-semibold text-danger text-nowrap">
+                                    ₹{{ item.amount|floatformat:2 }}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'expense_update' item.pk %}" class="btn btn-outline-secondary">Edit</a>
+                                        <a href="{% url 'expense_delete' item.pk %}" class="btn btn-outline-danger">Delete</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% elif selected_subcategory %}
+            <div class="p-4 text-center text-muted">
+                <p class="mb-2">No expenses recorded under <strong>{{ selected_subcategory.name }}</strong> yet.</p>
+                <a href="{% url 'expense_list' %}" class="btn btn-sm btn-outline-secondary">Show All Expenses</a>
+            </div>
+        {% elif not expense_subcategories %}
+            <div class="p-4 text-center text-muted">
+                <p class="mb-2">Create at least one <strong>Expenses</strong> subcategory before logging expenses.</p>
+                <a href="{% url 'subcategory_create' %}" class="btn btn-sm btn-outline-danger">Add Expense Subcategory</a>
+            </div>
+        {% else %}
+            <div class="p-4 text-center text-muted">
+                <p class="mb-2">No expense records added yet.</p>
+                <a href="{% url 'expense_create' %}" class="btn btn-sm btn-outline-danger">
+                    Add Your First Expense
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

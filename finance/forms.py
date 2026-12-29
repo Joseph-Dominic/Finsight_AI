@@ -7,6 +7,7 @@ import re
 from django import forms
 from django.utils import timezone
 from .models import Income, SubCategory
+from .models import Expense, Income, SubCategory
 
 
 class SubCategoryForm(forms.ModelForm):
@@ -178,6 +179,125 @@ class IncomeForm(forms.ModelForm):
                 self.duplicate_warning = (
                     f'A matching income record ("{source}" — ₹{amount:.2f} on '
                     f'{income_date.strftime("%d %b %Y")}) already exists.'
+                )
+                raise forms.ValidationError(self.duplicate_warning)
+
+        return cleaned_data
+    
+class ExpenseForm(forms.ModelForm):
+    confirm_duplicate = forms.BooleanField(
+        required=False,
+        label='Yes, this is a separate transaction — save anyway',
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
+
+    class Meta:
+        model = Expense
+        fields = ['subcategory', 'amount', 'date', 'description']
+        labels = {
+            'subcategory': 'Expense Subcategory',
+            'amount': 'Amount (₹)',
+            'date': 'Date Spent',
+            'description': 'Description (Optional)',
+        }
+        widgets = {
+            'subcategory': forms.Select(attrs={'class': 'form-select'}),
+            'amount': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': '0.00',
+                'step': '0.01',
+                'min': '0.01',
+            }),
+            'date': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date',
+            }),
+            'description': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g., Lunch at canteen, Fuel refill',
+                'maxlength': '255',
+            }),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.duplicate_warning = None
+        self.fields['subcategory'].empty_label = '-- Select expense subcategory --'
+
+        # Restrict dropdown strictly to this user's Expenses subcategories
+        if user is not None:
+            if not self.instance.pk:
+                # Attach user before Model.clean() runs during form.is_valid()
+                self.instance.user = user
+            self.fields['subcategory'].queryset = SubCategory.objects.filter(
+                user=user,
+                main_category=SubCategory.MainCategory.EXPENSE,
+            ).order_by('name')
+        else:
+            self.fields['subcategory'].queryset = SubCategory.objects.none()
+
+        today = timezone.localdate()
+        self.fields['date'].widget.attrs['max'] = today.isoformat()
+        if not self.instance.pk:
+            self.initial.setdefault('date', today)
+
+    def clean_subcategory(self):
+        subcategory = self.cleaned_data.get('subcategory')
+        if subcategory and self.user:
+            if subcategory.user != self.user:
+                raise forms.ValidationError('Please select one of your own subcategories.')
+            if subcategory.main_category != SubCategory.MainCategory.EXPENSE:
+                raise forms.ValidationError('Only Expenses subcategories can be used here.')
+        return subcategory
+
+    def clean_amount(self):
+        amount = self.cleaned_data.get('amount')
+        if amount is None or amount <= Decimal('0.00'):
+            raise forms.ValidationError('Amount must be greater than ₹0.00.')
+        if amount > Decimal('999999999.99'):
+            raise forms.ValidationError('Amount is too large. Please enter a realistic value.')
+        return amount
+
+    def clean_date(self):
+        expense_date = self.cleaned_data.get('date')
+        today = timezone.localdate()
+        if expense_date and expense_date > today:
+            raise forms.ValidationError('Expense date cannot be in the future.')
+        if expense_date and expense_date < date(2000, 1, 1):
+            raise forms.ValidationError('Please enter a date from the year 2000 onwards.')
+        return expense_date
+
+    def clean_description(self):
+        description = self.cleaned_data.get('description', '').strip()
+        if len(description) > 255:
+            raise forms.ValidationError('Description cannot exceed 255 characters.')
+        return description
+
+    def clean(self):
+        cleaned_data = super().clean()
+        subcategory = cleaned_data.get('subcategory')
+        amount = cleaned_data.get('amount')
+        expense_date = cleaned_data.get('date')
+        description = cleaned_data.get('description', '')
+        confirm_duplicate = cleaned_data.get('confirm_duplicate')
+
+        if self.user and subcategory and amount and expense_date and not confirm_duplicate:
+            duplicate_qs = Expense.objects.filter(
+                user=self.user,
+                subcategory=subcategory,
+                amount=amount,
+                date=expense_date,
+                description__iexact=description,
+            )
+            if self.instance.pk:
+                duplicate_qs = duplicate_qs.exclude(pk=self.instance.pk)
+
+            if duplicate_qs.exists():
+                desc_note = f' — "{description}"' if description else ''
+                self.duplicate_warning = (
+                    f'A matching expense ({subcategory.name}{desc_note}, ₹{amount:.2f} on '
+                    f'{expense_date.strftime("%d %b %Y")}) already exists.'
                 )
                 raise forms.ValidationError(self.duplicate_warning)
 
