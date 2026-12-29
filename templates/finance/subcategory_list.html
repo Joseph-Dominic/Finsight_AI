@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Subcategories - FinSight AI{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Manage Subcategories</h2>
+        <p class="text-muted mb-0">
+            FinSight AI uses two fixed main categories: <strong>Expenses</strong> and <strong>Savings</strong>.
+        </p>
+    </div>
+    <a href="{% url 'subcategory_create' %}" class="btn btn-primary">+ Add Subcategory</a>
+</div>
+
+<div class="row g-4">
+    <!-- Expenses Column -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-danger text-white fw-semibold">
+                Expenses Subcategories ({{ expense_subcategories|length }})
+            </div>
+            <div class="card-body">
+                {% if expense_subcategories %}
+                    <ul class="list-group list-group-flush">
+                        {% for sub in expense_subcategories %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>{{ sub.name }}</span>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'subcategory_update' sub.pk %}" class="btn btn-outline-secondary">Edit</a>
+                                    <a href="{% url 'subcategory_delete' sub.pk %}" class="btn btn-outline-danger">Delete</a>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-0">
+                        No expense subcategories yet. Try adding Food, Petrol, EMI, or Groceries.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Savings Column -->
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white fw-semibold">
+                Savings Subcategories ({{ saving_subcategories|length }})
+            </div>
+            <div class="card-body">
+                {% if saving_subcategories %}
+                    <ul class="list-group list-group-flush">
+                        {% for sub in saving_subcategories %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>{{ sub.name }}</span>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'subcategory_update' sub.pk %}" class="btn btn-outline-secondary">Edit</a>
+                                    <a href="{% url 'subcategory_delete' sub.pk %}" class="btn btn-outline-danger">Delete</a>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-0">
+                        No savings subcategories yet. Try adding Emergency Fund, Future Goals, or Recurring Deposit.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

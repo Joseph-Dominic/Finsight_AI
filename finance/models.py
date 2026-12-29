@@ -29,8 +29,8 @@ class SubCategory(models.Model):
         verbose_name_plural = 'Subcategories'
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'main_category', 'name'],
-                name='unique_user_subcategory',
+                fields=['user', 'name'],
+                name='unique_user_subcategory_name',
             )
         ]
 
